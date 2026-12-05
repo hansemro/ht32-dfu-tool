@@ -1,6 +1,6 @@
 [package]
 name = "ht32-dfu-tool"
-version = "0.2.2"
+version = "0.2.3"
 authors = ["Hansem Ro <hansemro@outlook.com>"]
 edition = "2024"
 description = "CLI utility for performing HT32 ISP DFU operations over USB"
@@ -13,7 +13,7 @@ readme = "README.md"
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [dependencies]
-clap = { version = "4.4.6", features = ["derive", "wrap_help"] }
-crc = "3.0.1"
-indicatif = "0.17.5"
-rusb = "0.9.3"
+clap = { version = "4.6.10", features = ["derive", "wrap_help"] }
+crc = "3.4.0"
+indicatif = "0.18.6"
+rusb = "0.9.4"
