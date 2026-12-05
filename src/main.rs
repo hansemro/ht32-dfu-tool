@@ -187,10 +187,10 @@ fn main() {
                 .expect("Unable to get device security status");
             assert!(!security_info.flash_security());
             let info = dev.get_info().expect("Unable to get device information");
-            let length = if read_args.length.is_none() {
-                info.flash_size() - read_args.addr
+            let length = if let Some(len) = read_args.length {
+                len
             } else {
-                read_args.length.unwrap()
+                info.flash_size() - read_args.addr
             };
             assert!(info.flash_size() >= read_args.addr + length);
             assert!(length >= 64);
