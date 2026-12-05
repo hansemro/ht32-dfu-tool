@@ -360,42 +360,43 @@ impl HT32ISPDevice {
         Ok(())
     }
 
-    /// Reset device and attempt to reconnect device
+    /// Reset device and await for ISP device to reconnect within ~10 seconds
     pub fn reset_reconnect(&mut self) -> Result<(), Error> {
         self.reset_iap()?;
-        println!("Waiting for device to reconnect...");
+        println!("Waiting for device to reboot and enter ISP...");
 
-        std::thread::sleep(Duration::new(3, 0));
-        // Attempt to reconnect by locating new device handle based on previous
-        // bus and port numbers. This works only if BOOT pin(s) are configured
-        // to boot into ISP.
-        let mut dev_list = rusb::DeviceList::new()
-            .map_err(Error::Usb)?
-            .iter()
-            .filter(|dev| {
-                if (dev.bus_number() == self.bus_number) && (dev.port_number() == self.port_number)
-                {
-                    match dev.device_descriptor() {
-                        Ok(d) => (d.vendor_id() == self.vid) && (d.product_id() == self.pid),
-                        Err(_) => false,
+        for _ in 0..50 {
+            std::thread::sleep(Duration::from_millis(200));
+
+            // Attempt to match ISP device with the same bus and port numbers
+            let mut dev_list = rusb::DeviceList::new()
+                .map_err(Error::Usb)?
+                .iter()
+                .filter(|dev| {
+                    if (dev.bus_number() == self.bus_number) && (dev.port_number() == self.port_number)
+                    {
+                        match dev.device_descriptor() {
+                            Ok(d) => (d.vendor_id() == self.vid) && (d.product_id() == self.pid),
+                            Err(_) => false,
+                        }
+                    } else {
+                        false
                     }
-                } else {
-                    false
-                }
-            })
-            .collect::<Vec<_>>();
-        if dev_list.is_empty() {
-            Err(Error::ReconnectFailed)
-        } else {
-            self.handle = Some(
-                dev_list
-                    .remove(0)
-                    .open()
-                    .map_err(|_| Error::ReconnectFailed)?,
-            );
-            self.claim()?;
-            Ok(())
+                })
+                .collect::<Vec<_>>();
+            // Expect a single match; Error if there are 0 or more than 1 matches
+            if dev_list.len() == 1 {
+                self.handle = Some(
+                    dev_list
+                        .remove(0)
+                        .open()
+                        .map_err(|_| Error::ReconnectFailed)?,
+                );
+                self.claim()?;
+                return Ok(())
+            }
         }
+        Err(Error::ReconnectFailed)
     }
 
     /// Reset to application firmware. Works even if BOOT pins are configured
